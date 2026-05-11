@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      background-color: #0a0a0a;
+      color: white;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      border-radius: 20px;
+    }
+    .container {
+      text-align: center;
+      padding: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(15, 15, 15, 0.8);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .logo {
+      font-size: 48px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 30px;
+      letter-spacing: -2px;
+    }
+    .loader-container {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      margin-bottom: 20px;
+    }
+    .loader {
+      width: 100%;
+      height: 100%;
+      border: 3px solid rgba(99, 102, 241, 0.1);
+      border-radius: 50%;
+      border-top-color: #6366f1;
+      animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .loader-inner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 30px;
+      height: 30px;
+      border: 3px solid rgba(168, 85, 247, 0.1);
+      border-radius: 50%;
+      border-bottom-color: #a855f7;
+      animation: spin-reverse 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .status-box {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      width: 80%;
+      max-width: 300px;
+    }
+    .status {
+      font-size: 13px;
+      color: #cbd5e1;
+      letter-spacing: 0.5px;
+      transition: all 0.3s ease;
+    }
+    .log-line {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 5px;
+      font-family: monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spin-reverse {
+      to { transform: translate(-50%, -50%) rotate(-360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">SONIPLEX</div>
+    <div class="loader-container">
+      <div class="loader"></div>
+      <div class="loader-inner"></div>
+    </div>
+    <div class="status-box">
+      <div class="status" id="status-text">Initializing Systems...</div>
+      <div class="log-line" id="log-text">Awaiting command</div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+    
+    ipcRenderer.on('status-update', (event, data) => {
+      document.getElementById('status-text').innerText = data.main;
+      if (data.sub) {
+        document.getElementById('log-text').innerText = data.sub;
+      }
+    });
+  </script>
+</body>
+</html>

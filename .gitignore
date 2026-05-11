@@ -1,0 +1,42 @@
+# Media and Downloads
+/media/
+/downloads/
+/data/
+
+# Docker Configs (Contains DBs, API Keys, and Logs)
+/config/
+
+# Environment Variables
+.env
+.env.local
+web/.env.local
+svelte-web/.env.local
+
+# Node.js
+node_modules/
+web/node_modules/
+svelte-web/node_modules/
+.next/
+web/.next/
+web/dist/
+.svelte-kit/
+svelte-web/.svelte-kit/
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+logs/
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Build Artifacts
+*.exe
+*.7z
+*.zip
+*.tar.gz

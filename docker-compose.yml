@@ -1,0 +1,218 @@
+services:
+  # --- INFRASTRUCTURE ---
+  # FIX 4: REVERSE PROXY UNIFIES PORTS 3000 & 8090
+  nginx:
+    image: nginx:stable-alpine
+    container_name: soniplex-gateway
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - soniplex-web
+      - torrserver
+    networks:
+      - soniplex-net
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ./config/qbittorrent:/config
+      - ./data/downloads:/downloads
+    ports:
+      - "8080:8080"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+
+  # --- VIDEO SUITE ---
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    volumes:
+      - ./config/jellyfin:/config
+      - ./data/media:/media
+    ports:
+      - "8096:8096"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+
+  torrserver:
+    image: ghcr.io/yourok/torrserver:latest
+    container_name: torrserver
+    volumes:
+      - torrserver_db:/db
+    ports:
+      - "8090:8090"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+
+  # --- Discover & Automation ---
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    environment:
+      - LOG_LEVEL=debug
+      - TZ=${TZ}
+      - TMDB_URL=https://api.tmdb.org/3
+    volumes:
+      - ./config/jellyseerr:/app/config
+    ports:
+      - "5055:5055"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    volumes:
+      - ./config/prowlarr:/config
+    ports:
+      - "9696:9696"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    volumes:
+      - ./config/radarr:/config
+      - ./data/media/movies:/movies
+      - ./data/downloads:/downloads
+    ports:
+      - "7878:7878"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    volumes:
+      - ./config/sonarr:/config
+      - ./data/media/tv:/tv
+      - ./data/downloads:/downloads
+    ports:
+      - "8989:8989"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+
+  soniplex-web:
+    build:
+      context: ./svelte-web
+      dockerfile: Dockerfile
+    container_name: soniplex-web
+    env_file:
+      - ./svelte-web/.env.local
+    # Port 3000 now only exposed internally for Nginx
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+    restart: unless-stopped
+
+  # --- MUSIC & BOOKS ---
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    volumes:
+      - ./config/navidrome:/data
+      - ./data/media/music:/music:ro
+    ports:
+      - "4533:4533"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    volumes:
+      - ./config/audiobookshelf:/config
+      - ./data/media/audiobooks:/audiobooks
+    ports:
+      - "13378:80"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+
+  kavita:
+    image: kizaing/kavita:latest
+    container_name: kavita
+    volumes:
+      - ./config/kavita:/kavita/config
+      - ./data/media/books:/books
+    ports:
+      - "5000:5000"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    networks:
+      - soniplex-net
+
+  # --- UTILITIES ---
+  filebrowser:
+    image: hurlenko/filebrowser:latest
+    container_name: filebrowser
+    volumes:
+      - ./data:/data
+      - ./config/filebrowser:/config
+    ports:
+      - "8081:8080"
+    networks:
+      - soniplex-net
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/portainer:/data
+    ports:
+      - "9000:9000"
+    networks:
+      - soniplex-net
+
+networks:
+  soniplex-net:
+    name: soniplex-net
+    driver: bridge
+
+volumes:
+  torrserver_db:

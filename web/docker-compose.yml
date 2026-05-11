@@ -1,0 +1,161 @@
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+      - WEBUI_PORT=8080
+    volumes:
+      - ./config/qbittorrent:/config
+      - ./downloads:/downloads
+    ports:
+      - "8080:8080"
+      - "6881:6881/tcp"
+      - "6881:6881/udp"
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ./config/prowlarr:/config
+    ports:
+      - "9696:9696"
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ./config/radarr:/config
+      - ./media/movies:/movies
+      - ./downloads:/downloads
+    ports:
+      - "7878:7878"
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ./config/sonarr:/config
+      - ./media/tv:/tv
+      - ./downloads:/downloads
+    ports:
+      - "8989:8989"
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - JELLYFIN_PublishedServerUrl=http://localhost:8096
+    volumes:
+      - ./config/jellyfin:/config
+      - ./media:/media:ro
+      - jellyfin-cache:/cache
+    ports:
+      - "8096:8096"
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    environment:
+      - LOG_LEVEL=debug
+      - TZ=${TZ}
+    volumes:
+      - ./config/jellyseerr:/app/config
+    ports:
+      - "5055:5055"
+    depends_on:
+      - jellyfin
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  soniplex-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: soniplex-web
+    env_file:
+      - ./web/.env.local
+    ports:
+      - "3000:3000"
+    depends_on:
+      - jellyfin
+      - jellyseerr
+      - radarr
+      - sonarr
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - TZ=${TZ}
+    ports:
+      - "8191:8191"
+    restart: unless-stopped
+    networks:
+      - soniplex-net
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+
+volumes:
+  jellyfin-cache:
+
+networks:
+  soniplex-net:
+    name: soniplex-net
+    driver: bridge
